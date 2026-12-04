@@ -1,0 +1,656 @@
+<!doctype html>
+<html lang="ja">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="color-scheme" content="light dark" />
+    <meta name="mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+    <meta name="apple-mobile-web-app-title" content="取り崩し計算" />
+    <link rel="icon" href="data:," />
+    <title>資産取り崩しシミュレーション共有版</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@400;500;700;900&family=Noto+Serif+JP:wght@700;900&display=swap" rel="stylesheet" />
+    <style>
+      :root{
+        color-scheme: light dark;
+        --bg:#f7f2e7;
+        --bg2:#efe6d3;
+        --surface:#fffdf7;
+        --surface2:#faf3e3;
+        --ink:#2b2118;
+        --ink2:#5d4f3e;
+        --muted:#8a7a63;
+        --line:#e2d5ba;
+        --line2:#d3c096;
+        --accent:#bc4517;
+        --accent-ink:#a83c12;
+        --accent-soft:#fbe9dd;
+        --bar:#cbb27f;
+        --bar-actual:#bc4517;
+        --line-chart:#2b2118;
+        --gold:#e9d189;
+        --gold-ink:#6b5410;
+        --good:#3f7a3a;
+        --shadow:0 1px 2px rgba(80,55,20,.06),0 8px 24px rgba(80,55,20,.06);
+        --radius:14px;
+      }
+      @media (prefers-color-scheme: dark){
+        :root{
+          --bg:#171310;
+          --bg2:#1e1915;
+          --surface:#241e19;
+          --surface2:#2b241e;
+          --ink:#f3ead9;
+          --ink2:#cfc0a8;
+          --muted:#a08e73;
+          --line:#3d332a;
+          --line2:#554639;
+          --accent:#f0834f;
+          --accent-ink:#ffa07a;
+          --accent-soft:#3d2718;
+          --bar:#8a744e;
+          --bar-actual:#e06a2d;
+          --line-chart:#f3ead9;
+          --gold:#5c4c17;
+          --gold-ink:#f0d47a;
+          --good:#8fce8a;
+          --shadow:0 1px 2px rgba(0,0,0,.3),0 8px 24px rgba(0,0,0,.25);
+        }
+      }
+      *{box-sizing:border-box}
+      html{-webkit-text-size-adjust:100%}
+      body{
+        margin:0;
+        background:linear-gradient(180deg,var(--bg) 0%,var(--bg2) 100%);
+        background-attachment:fixed;
+        color:var(--ink);
+        font-family:"Noto Sans JP","Hiragino Kaku Gothic ProN","Hiragino Sans",sans-serif;
+        font-size:16px;
+        line-height:1.65;
+      }
+      button,[role="button"],select,summary,input:not([type="checkbox"],[type="radio"]){min-height:2.25rem}
+      .wrap{max-width:880px;margin:0 auto;padding:20px 16px 64px}
+      h1{
+        font-family:"Noto Serif JP",serif;
+        font-weight:900;
+        font-size:clamp(24px,6vw,36px);
+        line-height:1.3;
+        margin:6px 0 10px;
+        letter-spacing:.01em;
+      }
+      .lede{color:var(--ink2);font-size:15px;margin:0 0 6px;max-width:42em}
+      .method-tag{
+        display:inline-block;font-size:12.5px;font-weight:700;letter-spacing:.04em;
+        background:var(--accent-soft);color:var(--accent-ink);
+        padding:4px 12px;border-radius:999px;margin-bottom:10px;
+      }
+      section{margin-top:30px}
+      h2{
+        font-family:"Noto Serif JP",serif;font-weight:900;
+        font-size:clamp(19px,4.6vw,24px);margin:0 0 6px;line-height:1.35;
+      }
+      .sec-note{color:var(--ink2);font-size:14px;margin:0 0 14px;max-width:44em}
+      .card{
+        background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);
+        box-shadow:var(--shadow);padding:18px;
+      }
+      /* ---- how it works ---- */
+      .steps{display:grid;gap:10px;margin-top:14px}
+      @media(min-width:640px){.steps{grid-template-columns:repeat(3,1fr)}}
+      .step{background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);padding:14px 16px;box-shadow:var(--shadow)}
+      .step .num{
+        display:inline-flex;align-items:center;justify-content:center;
+        width:26px;height:26px;border-radius:50%;
+        background:var(--accent);color:#fff;font-weight:900;font-size:14px;margin-bottom:6px;
+      }
+      .step h3{margin:0 0 4px;font-size:15px}
+      .step p{margin:0;font-size:13.5px;color:var(--ink2)}
+      .formula{
+        margin-top:12px;background:var(--surface2);border:1px dashed var(--line2);
+        border-radius:var(--radius);padding:12px 16px;font-size:13.5px;color:var(--ink2);
+      }
+      .formula b{color:var(--ink)}
+      /* ---- settings ---- */
+      .settings-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px 14px}
+      @media(min-width:640px){.settings-grid{grid-template-columns:repeat(3,1fr)}}
+      .field label{display:block;font-size:13px;font-weight:700;color:var(--ink2);margin-bottom:4px}
+      .field .unit-wrap{display:flex;align-items:center;gap:6px}
+      .field input{
+        width:100%;min-width:0;flex:1;
+        font:inherit;font-size:16px;font-weight:700;color:var(--ink);
+        background:var(--surface2);border:1px solid var(--line2);border-radius:10px;
+        padding:8px 10px;text-align:right;
+      }
+      .field input:focus{outline:2px solid var(--accent);outline-offset:1px;border-color:var(--accent)}
+      .field .unit{font-size:13px;color:var(--muted);white-space:nowrap}
+      .field .hint{font-size:11.5px;color:var(--muted);margin-top:3px}
+      .btn-row{display:flex;flex-wrap:wrap;gap:10px;margin-top:16px}
+      button{
+        font:inherit;font-size:14px;font-weight:700;cursor:pointer;
+        border-radius:10px;padding:8px 16px;min-height:44px;
+      }
+      .btn-ghost{background:transparent;color:var(--ink2);border:1px solid var(--line2)}
+      .btn-ghost:active{background:var(--surface2)}
+      .saved-note{font-size:12.5px;color:var(--muted);margin-top:10px}
+      /* ---- summary ---- */
+      .summary{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+      @media(min-width:640px){.summary{grid-template-columns:repeat(4,1fr)}}
+      .stat{background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);padding:14px 16px;box-shadow:var(--shadow)}
+      .stat .k{font-size:12.5px;font-weight:700;color:var(--muted)}
+      .stat .v{font-size:clamp(19px,5vw,25px);font-weight:900;line-height:1.35;margin-top:2px;font-variant-numeric:tabular-nums}
+      .stat .v small{font-size:13px;font-weight:700;color:var(--ink2)}
+      .stat .v.accent{color:var(--accent-ink)}
+      /* ---- chart ---- */
+      .legend{display:flex;flex-wrap:wrap;gap:8px 20px;font-size:13px;color:var(--ink2);margin-bottom:8px}
+      .legend .sw{display:inline-block;width:14px;height:14px;border-radius:3px;vertical-align:-2px;margin-right:6px}
+      .legend .sw-line{display:inline-block;width:22px;border-top:3px solid var(--line-chart);vertical-align:middle;margin-right:6px}
+      .chart-scroll{width:100%}
+      svg.chart{width:100%;height:auto;display:block}
+      svg.chart text{font-family:"Noto Sans JP",sans-serif}
+      /* ---- year cards ---- */
+      .year-card{
+        background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);
+        box-shadow:var(--shadow);padding:16px 18px;margin-bottom:12px;
+      }
+      .year-card.depleted{opacity:.75}
+      .yc-head{display:flex;align-items:baseline;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-bottom:10px}
+      .yc-title{font-size:18px;font-weight:900}
+      .yc-title .yr{font-size:14px;font-weight:500;color:var(--muted);margin-left:8px}
+      .badge{
+        font-size:12px;font-weight:700;padding:4px 12px;border-radius:999px;white-space:nowrap;
+        background:var(--surface2);color:var(--ink2);border:1px solid var(--line);
+      }
+      .badge.actual{background:var(--gold);color:var(--gold-ink);border-color:transparent}
+      .badge.gone{background:var(--accent-soft);color:var(--accent-ink);border-color:transparent}
+      .yc-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px 18px}
+      @media(min-width:640px){.yc-grid{grid-template-columns:repeat(4,1fr)}}
+      .yc-item .k{font-size:12.5px;color:var(--muted);font-weight:500}
+      .yc-item .v{font-size:16.5px;font-weight:700;font-variant-numeric:tabular-nums}
+      .yc-item .v.big{color:var(--accent-ink);font-size:18px;font-weight:900}
+      .yc-item .v.neg{color:var(--accent-ink)}
+      .yc-sub{font-size:13px;color:var(--muted);margin-top:10px;font-variant-numeric:tabular-nums}
+      .cap-note{font-size:12.5px;font-weight:700;color:var(--accent-ink);margin-top:4px}
+      .actual-row{margin-top:12px;border-top:1px solid var(--line);padding-top:12px}
+      .actual-row label{display:block;font-size:13px;font-weight:700;color:var(--ink2);margin-bottom:6px}
+      .actual-flex{display:flex;gap:10px;align-items:stretch}
+      .actual-flex .input-wrap{flex:1;display:flex;align-items:center;gap:6px;min-width:0}
+      .actual-flex input{
+        flex:1;min-width:0;width:100%;
+        font:inherit;font-size:17px;font-weight:700;text-align:right;color:var(--ink);
+        background:#fdf6d8;border:1px solid var(--line2);border-radius:10px;padding:10px 12px;min-height:48px;
+      }
+      @media (prefers-color-scheme: dark){
+        .actual-flex input{background:#3a3013}
+      }
+      .actual-flex input::placeholder{font-size:13.5px;font-weight:500;color:var(--muted);text-align:left}
+      .actual-flex input:focus{outline:2px solid var(--accent);outline-offset:1px}
+      .actual-flex .unit{font-size:14px;color:var(--muted)}
+      .btn-clear{
+        background:var(--surface);border:1px solid var(--line2);color:var(--ink2);
+        padding:8px 18px;min-height:48px;white-space:nowrap;
+      }
+      /* ---- usage ---- */
+      .usage ol{margin:6px 0 0;padding-left:1.4em;color:var(--ink2);font-size:14.5px}
+      .usage li{margin-bottom:6px}
+      .usage p{color:var(--ink2);font-size:14.5px}
+      footer{margin-top:36px;font-size:12.5px;color:var(--muted);text-align:center}
+      .sr-only{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
+    </style>
+  </head>
+  <body>
+    <div class="wrap">
+      <header>
+        <span class="method-tag">ダイナミック・スペンディング方式</span>
+        <h1>資産取り崩しシミュレーション</h1>
+        <p class="lede">
+          残高に応じて毎年の取り崩し額を見直す、バンガード社が提案した取り崩し方法のシミュレーションです。
+          相場が良い年も悪い年も、生活費が急に増えたり減ったりしないよう、増減に上限と下限を付けているのが特徴です。
+        </p>
+      </header>
+
+      <section aria-labelledby="how-h">
+        <h2 id="how-h">計算の仕組み</h2>
+        <div class="steps">
+          <div class="step">
+            <span class="num">1</span>
+            <h3>目標額を出す</h3>
+            <p>年初残高 × 取り崩し率で、その年の理想の取り崩し額を計算します。</p>
+          </div>
+          <div class="step">
+            <span class="num">2</span>
+            <h3>基準額と比べる</h3>
+            <p>前年の取り崩し額に物価上昇分を足した「基準額」を出し、上限（基準額＋5%）〜下限（基準額−2.5%）の枠を作ります。1年目は前年がないので目標額そのままです。</p>
+          </div>
+          <div class="step">
+            <span class="num">3</span>
+            <h3>枠に収める</h3>
+            <p>目標額が枠を超えたら上限まで、下回ったら下限までで止めます。その額を取り崩し、残りに想定リターンを掛けたものが年末残高になります。</p>
+          </div>
+        </div>
+        <div class="formula">
+          <b>毎年の計算：</b>
+          目標額 ＝ 年初残高 × 取り崩し率 ／ 基準額 ＝ 前年の取り崩し額 ×（1 ＋ インフレ率）／
+          取り崩し額 ＝ 目標額を上限〜下限に収めたもの ／ 年末残高（想定）＝（年初残高 − 取り崩し額）×（1 ＋ 想定リターン）
+        </div>
+      </section>
+
+      <section aria-labelledby="settings-h">
+        <h2 id="settings-h">設定</h2>
+        <p class="sec-note">数字を変えると、その場で全期間の計算がやり直されます。設定はこの端末のブラウザに保存され、次に開いたときも残ります。</p>
+        <div class="card">
+          <div class="settings-grid">
+            <div class="field">
+              <label for="in-asset">初期資産</label>
+              <div class="unit-wrap"><input id="in-asset" type="text" inputmode="numeric" autocomplete="off" /><span class="unit">円</span></div>
+            </div>
+            <div class="field">
+              <label for="in-rate">目標取り崩し率</label>
+              <div class="unit-wrap"><input id="in-rate" type="text" inputmode="decimal" autocomplete="off" /><span class="unit">%</span></div>
+            </div>
+            <div class="field">
+              <label for="in-inflation">想定インフレ率</label>
+              <div class="unit-wrap"><input id="in-inflation" type="text" inputmode="decimal" autocomplete="off" /><span class="unit">%</span></div>
+              <div class="hint">基準額の計算にだけ使います</div>
+            </div>
+            <div class="field">
+              <label for="in-cap">上限（前年比）</label>
+              <div class="unit-wrap"><input id="in-cap" type="text" inputmode="decimal" autocomplete="off" /><span class="unit">%</span></div>
+            </div>
+            <div class="field">
+              <label for="in-floor">下限（前年比）</label>
+              <div class="unit-wrap"><input id="in-floor" type="text" inputmode="decimal" autocomplete="off" /><span class="unit">%</span></div>
+              <div class="hint">マイナスの値で入力します</div>
+            </div>
+            <div class="field">
+              <label for="in-return">想定リターン</label>
+              <div class="unit-wrap"><input id="in-return" type="text" inputmode="decimal" autocomplete="off" /><span class="unit">%</span></div>
+            </div>
+            <div class="field">
+              <label for="in-startyear">開始年</label>
+              <div class="unit-wrap"><input id="in-startyear" type="text" inputmode="numeric" autocomplete="off" /><span class="unit">年</span></div>
+            </div>
+            <div class="field">
+              <label for="in-years">期間</label>
+              <div class="unit-wrap"><input id="in-years" type="text" inputmode="numeric" autocomplete="off" /><span class="unit">年間</span></div>
+            </div>
+          </div>
+          <div class="btn-row">
+            <button type="button" class="btn-ghost" id="btn-reset-settings">設定を初期値に戻す</button>
+            <button type="button" class="btn-ghost" id="btn-clear-actuals">実績をすべてクリア</button>
+          </div>
+          <p class="saved-note" id="saved-note" role="status"></p>
+        </div>
+      </section>
+
+      <section aria-labelledby="summary-h">
+        <h2 id="summary-h">結果のまとめ</h2>
+        <div class="summary" id="summary"></div>
+      </section>
+
+      <section aria-labelledby="chart-h">
+        <h2 id="chart-h">残高と取り崩し額の推移</h2>
+        <div class="card">
+          <div class="legend">
+            <span><span class="sw" style="background:var(--bar)"></span>年末資産残高（想定）</span>
+            <span><span class="sw" style="background:var(--bar-actual)"></span>年末資産残高（実績入力した年）</span>
+            <span><span class="sw-line"></span>年間取り崩し額</span>
+          </div>
+          <div class="chart-scroll" id="chart"></div>
+        </div>
+      </section>
+
+      <section aria-labelledby="table-h">
+        <h2 id="table-h"><span id="table-title">50年間の計算表</span></h2>
+        <p class="sec-note">
+          毎年の入力は一番下の「年末残高」だけです。証券口座で見える年末の金額をそのまま入れてください。
+          当年リターンは自動で逆算され、その残高が翌年の年初残高になります。「クリア」を押すと想定リターンの計算に戻ります。
+        </p>
+        <div id="years"></div>
+      </section>
+
+      <section class="usage" aria-labelledby="usage-h">
+        <h2 id="usage-h">iPhoneで使うとき</h2>
+        <div class="card">
+          <ol>
+            <li>このページを Safari で開きます。</li>
+            <li>画面下（または上）の共有ボタンから「ホーム画面に追加」を選ぶと、アプリのようにアイコンから開けます。</li>
+            <li>入力した設定や実績は、この iPhone のブラウザの中に保存されます。Safari のデータを消去すると入力も消えるのでご注意ください。</li>
+          </ol>
+          <p>※ このシミュレーションは将来の資産推移の目安を示すもので、実際の運用成果を保証するものではありません。</p>
+        </div>
+      </section>
+
+      <footer>資産取り崩しシミュレーション（ダイナミック・スペンディング方式）</footer>
+    </div>
+
+    <script>
+      (function () {
+        "use strict";
+        var STORAGE_KEY = "dynamic-spending-share-v1";
+        var DEFAULTS = {
+          asset: 30000000,
+          rate: 4.0,
+          inflation: 2.0,
+          cap: 5.0,
+          floor: -2.5,
+          expReturn: 4.0,
+          startYear: 2026,
+          years: 50
+        };
+        var state = {
+          settings: Object.assign({}, DEFAULTS),
+          actuals: {} // index (0-based) -> year-end balance (number)
+        };
+
+        /* ---------- storage ---------- */
+        function load() {
+          try {
+            var raw = window.localStorage.getItem(STORAGE_KEY);
+            if (!raw) return;
+            var data = JSON.parse(raw);
+            if (data && data.settings) {
+              state.settings = Object.assign({}, DEFAULTS, data.settings);
+            }
+            if (data && data.actuals) {
+              state.actuals = data.actuals;
+            }
+          } catch (e) { /* storage unavailable: run in-memory only */ }
+        }
+        function save() {
+          try {
+            window.localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+            var note = document.getElementById("saved-note");
+            if (note) note.textContent = "この端末のブラウザに保存しました。";
+          } catch (e) {
+            var note2 = document.getElementById("saved-note");
+            if (note2) note2.textContent = "この開き方では保存できないため、開いている間だけ反映されます。";
+          }
+        }
+
+        /* ---------- formatting / parsing ---------- */
+        function fmtYen(n) {
+          if (n === null || n === undefined || isNaN(n)) return "—";
+          return Math.round(n).toLocaleString("ja-JP");
+        }
+        function fmtPct(r, signed) {
+          if (r === null || r === undefined || isNaN(r)) return "—";
+          var v = r * 100;
+          var s = v.toFixed(1);
+          if (signed && v > 0) s = "+" + s;
+          return s + "%";
+        }
+        function parseNum(str) {
+          if (str === null || str === undefined) return null;
+          var t = String(str).replace(/[,，\s円%]/g, "").replace(/−/g, "-").replace(/－/g, "-");
+          if (t === "" || t === "-" || t === ".") return null;
+          var v = parseFloat(t);
+          return isNaN(v) ? null : v;
+        }
+
+        /* ---------- simulation ---------- */
+        function compute() {
+          var s = state.settings;
+          var rows = [];
+          var start = s.asset;
+          var prevWithdrawal = null;
+          var depletedYear = null;
+          for (var i = 0; i < s.years; i++) {
+            var year = s.startYear + i;
+            var gone = start <= 0;
+            var target = gone ? 0 : start * (s.rate / 100);
+            var base = null, upper = null, lower = null, capState = "";
+            var withdrawal;
+            if (prevWithdrawal === null || gone) {
+              withdrawal = gone ? 0 : target;
+            } else {
+              base = prevWithdrawal * (1 + s.inflation / 100);
+              upper = base * (1 + s.cap / 100);
+              lower = base * (1 + s.floor / 100);
+              if (lower > upper) { var tmp = lower; lower = upper; upper = tmp; }
+              withdrawal = target;
+              if (withdrawal > upper) { withdrawal = upper; capState = "上限で抑制"; }
+              else if (withdrawal < lower) { withdrawal = lower; capState = "下限で下支え"; }
+            }
+            if (withdrawal > start && start > 0) withdrawal = start;
+            var projectedEnd = (start - withdrawal) * (1 + s.expReturn / 100);
+            var actual = (state.actuals[i] !== undefined && state.actuals[i] !== null) ? Number(state.actuals[i]) : null;
+            var end = actual !== null ? actual : projectedEnd;
+            var ret = null;
+            if (actual !== null) {
+              var denom = start - withdrawal;
+              ret = denom !== 0 ? (actual / denom - 1) : null;
+            } else if (!gone) {
+              ret = s.expReturn / 100;
+            }
+            if (depletedYear === null && end <= 0 && i > 0 || (depletedYear === null && end <= 0 && start > 0)) {
+              depletedYear = year;
+            }
+            rows.push({
+              index: i, year: year, start: start, target: target,
+              base: base, upper: upper, lower: lower, capState: capState,
+              withdrawal: withdrawal, projectedEnd: projectedEnd,
+              actual: actual, end: end, ret: ret, gone: gone
+            });
+            start = end;
+            prevWithdrawal = withdrawal;
+          }
+          return { rows: rows, depletedYear: depletedYear };
+        }
+
+        /* ---------- chart (hand-authored SVG) ---------- */
+        function buildChart(rows) {
+          var W = 920, H = 380, PL = 74, PR = 14, PT = 16, PB = 40;
+          var plotW = W - PL - PR, plotH = H - PT - PB;
+          var maxEnd = 0, maxW = 0;
+          rows.forEach(function (r) {
+            if (r.end > maxEnd) maxEnd = r.end;
+            if (r.withdrawal > maxW) maxW = r.withdrawal;
+          });
+          if (maxEnd <= 0) maxEnd = 1;
+          var yMax = maxEnd * 1.08;
+          var n = rows.length;
+          var slot = plotW / n;
+          var barW = Math.max(2, slot * 0.68);
+          var parts = [];
+          parts.push('<svg class="chart" viewBox="0 0 ' + W + ' ' + H + '" role="img" aria-label="年末残高の棒グラフと年間取り崩し額の折れ線グラフ">');
+          // gridlines + y labels (in 万円)
+          var ticks = 4;
+          for (var t = 0; t <= ticks; t++) {
+            var val = yMax * t / ticks;
+            var y = PT + plotH - plotH * t / ticks;
+            parts.push('<line x1="' + PL + '" y1="' + y + '" x2="' + (W - PR) + '" y2="' + y + '" stroke="var(--line2)" stroke-width="1" stroke-dasharray="4 4" opacity="0.6"/>');
+            var man = Math.round(val / 10000);
+            parts.push('<text x="' + (PL - 8) + '" y="' + (y + 4) + '" text-anchor="end" font-size="12.5" fill="var(--muted)">' + man.toLocaleString("ja-JP") + '万</text>');
+          }
+          // bars
+          rows.forEach(function (r, i) {
+            var h = Math.max(0, r.end) / yMax * plotH;
+            var x = PL + slot * i + (slot - barW) / 2;
+            var y2 = PT + plotH - h;
+            var fill = r.actual !== null ? "var(--bar-actual)" : "var(--bar)";
+            parts.push('<rect x="' + x.toFixed(1) + '" y="' + y2.toFixed(1) + '" width="' + barW.toFixed(1) + '" height="' + h.toFixed(1) + '" rx="1.5" fill="' + fill + '"><title>' + r.year + '年 年末残高 ' + fmtYen(r.end) + '円</title></rect>');
+          });
+          // withdrawal line (scaled to same axis)
+          var pts = rows.map(function (r, i) {
+            var x = PL + slot * i + slot / 2;
+            var y = PT + plotH - (r.withdrawal / yMax) * plotH;
+            return x.toFixed(1) + "," + y.toFixed(1);
+          }).join(" ");
+          parts.push('<polyline points="' + pts + '" fill="none" stroke="var(--line-chart)" stroke-width="2.4" stroke-linejoin="round"/>');
+          // x labels every 5 years
+          rows.forEach(function (r, i) {
+            if (i % 5 === 0 || i === n - 1) {
+              var x = PL + slot * i + slot / 2;
+              parts.push('<text x="' + x.toFixed(1) + '" y="' + (H - 18) + '" text-anchor="middle" font-size="12" fill="var(--muted)">' + (i + 1) + '年目</text>');
+              parts.push('<text x="' + x.toFixed(1) + '" y="' + (H - 4) + '" text-anchor="middle" font-size="10.5" fill="var(--muted)">' + r.year + '</text>');
+            }
+          });
+          parts.push('<line x1="' + PL + '" y1="' + (PT + plotH) + '" x2="' + (W - PR) + '" y2="' + (PT + plotH) + '" stroke="var(--line2)" stroke-width="1.2"/>');
+          parts.push('</svg>');
+          return parts.join("");
+        }
+
+        /* ---------- rendering ---------- */
+        var els = {
+          asset: document.getElementById("in-asset"),
+          rate: document.getElementById("in-rate"),
+          inflation: document.getElementById("in-inflation"),
+          cap: document.getElementById("in-cap"),
+          floor: document.getElementById("in-floor"),
+          expReturn: document.getElementById("in-return"),
+          startYear: document.getElementById("in-startyear"),
+          years: document.getElementById("in-years"),
+          summary: document.getElementById("summary"),
+          chart: document.getElementById("chart"),
+          yearsBox: document.getElementById("years"),
+          tableTitle: document.getElementById("table-title")
+        };
+
+        function fillSettingsInputs() {
+          var s = state.settings;
+          els.asset.value = fmtYen(s.asset);
+          els.rate.value = s.rate;
+          els.inflation.value = s.inflation;
+          els.cap.value = s.cap;
+          els.floor.value = s.floor;
+          els.expReturn.value = s.expReturn;
+          els.startYear.value = s.startYear;
+          els.years.value = s.years;
+        }
+
+        function render() {
+          var result = compute();
+          var rows = result.rows;
+          var s = state.settings;
+
+          // summary
+          var totalW = rows.reduce(function (a, r) { return a + r.withdrawal; }, 0);
+          var finalEnd = rows.length ? rows[rows.length - 1].end : 0;
+          var actualCount = rows.filter(function (r) { return r.actual !== null; }).length;
+          var lastYear = s.startYear + s.years - 1;
+          var html = "";
+          html += '<div class="stat"><div class="k">' + lastYear + '年（' + s.years + '年目）の残高</div><div class="v' + (finalEnd <= 0 ? " accent" : "") + '">' + fmtYen(finalEnd) + '<small> 円</small></div></div>';
+          html += '<div class="stat"><div class="k">' + s.years + '年間の取り崩し総額</div><div class="v">' + fmtYen(totalW) + '<small> 円</small></div></div>';
+          html += '<div class="stat"><div class="k">資産が底をつく年</div><div class="v">' + (result.depletedYear !== null ? result.depletedYear + '<small> 年</small>' : '—<small> （期間内は残ります）</small>') + '</div></div>';
+          html += '<div class="stat"><div class="k">実績を入力した年</div><div class="v">' + actualCount + '<small> / ' + s.years + ' 年</small></div></div>';
+          els.summary.innerHTML = html;
+
+          // chart
+          els.chart.innerHTML = buildChart(rows);
+          els.tableTitle.textContent = s.years + "年間の計算表";
+
+          // year cards
+          var out = "";
+          rows.forEach(function (r) {
+            var badge, badgeCls = "badge";
+            if (r.gone) { badge = "枯渇"; badgeCls += " gone"; }
+            else if (r.actual !== null) { badge = "実績入力済み"; badgeCls += " actual"; }
+            else { badge = "想定リターンで計算"; }
+            out += '<article class="year-card' + (r.gone ? " depleted" : "") + '">';
+            out += '<div class="yc-head"><div class="yc-title">' + (r.index + 1) + '年目<span class="yr">' + r.year + '年</span></div><span class="' + badgeCls + '">' + badge + '</span></div>';
+            out += '<div class="yc-grid">';
+            out += '<div class="yc-item"><div class="k">年初残高</div><div class="v">' + fmtYen(r.start) + '円</div></div>';
+            out += '<div class="yc-item"><div class="k">定率目標額</div><div class="v">' + fmtYen(r.target) + '円</div></div>';
+            out += '<div class="yc-item"><div class="k">取り崩し額</div><div class="v big">' + fmtYen(r.withdrawal) + '円</div></div>';
+            var retTxt = r.actual !== null ? fmtPct(r.ret, true) : (r.ret !== null ? fmtPct(r.ret, true) + "" : "—");
+            out += '<div class="yc-item"><div class="k">当年リターン' + (r.actual !== null ? '（自動計算）' : '（想定）') + '</div><div class="v' + (r.ret !== null && r.ret < 0 ? " neg" : "") + '">' + retTxt + '</div></div>';
+            out += '</div>';
+            if (r.base !== null) {
+              out += '<div class="yc-sub">基準額 ' + fmtYen(r.base) + '円 ・ 上限 ' + fmtYen(r.upper) + '円 ・ 下限 ' + fmtYen(r.lower) + '円</div>';
+            } else if (!r.gone) {
+              out += '<div class="yc-sub">1年目：前年がないため、目標額をそのまま取り崩します（上限・下限なし）</div>';
+            }
+            if (r.capState) out += '<div class="cap-note">目標額が枠の外だったため、' + r.capState + 'されました</div>';
+            out += '<div class="yc-sub">年末残高' + (r.actual !== null ? '（実績）' : '（想定）') + '： <b>' + fmtYen(r.end) + '円</b></div>';
+            out += '<div class="actual-row"><label for="actual-' + r.index + '">年末残高</label>';
+            out += '<div class="actual-flex"><div class="input-wrap"><input id="actual-' + r.index + '" data-index="' + r.index + '" type="text" inputmode="numeric" autocomplete="off" placeholder="年末の実際の残高を入力" value="' + (r.actual !== null ? fmtYen(r.actual) : "") + '" /><span class="unit">円</span></div>';
+            out += '<button type="button" class="btn-clear" data-clear="' + r.index + '">クリア</button></div></div>';
+            out += '</article>';
+          });
+          els.yearsBox.innerHTML = out;
+
+          // wire actual inputs + clear buttons
+          var inputs = els.yearsBox.querySelectorAll("input[data-index]");
+          Array.prototype.forEach.call(inputs, function (inp) {
+            inp.addEventListener("change", function () {
+              var idx = Number(inp.getAttribute("data-index"));
+              var v = parseNum(inp.value);
+              if (v === null) { delete state.actuals[idx]; }
+              else { state.actuals[idx] = Math.round(v); }
+              save();
+              render();
+            });
+            inp.addEventListener("keydown", function (ev) {
+              if (ev.key === "Enter") { inp.blur(); }
+            });
+          });
+          var clears = els.yearsBox.querySelectorAll("button[data-clear]");
+          Array.prototype.forEach.call(clears, function (btn) {
+            btn.addEventListener("click", function () {
+              var idx = Number(btn.getAttribute("data-clear"));
+              delete state.actuals[idx];
+              save();
+              render();
+            });
+          });
+        }
+
+        /* ---------- settings wiring ---------- */
+        function bindSetting(el, key, opts) {
+          opts = opts || {};
+          el.addEventListener("change", function () {
+            var v = parseNum(el.value);
+            if (v === null) { fillSettingsInputs(); return; }
+            if (opts.round) v = Math.round(v);
+            if (opts.min !== undefined && v < opts.min) v = opts.min;
+            if (opts.max !== undefined && v > opts.max) v = opts.max;
+            state.settings[key] = v;
+            // if the period shrank, drop actuals beyond it
+            if (key === "years") {
+              Object.keys(state.actuals).forEach(function (k) {
+                if (Number(k) >= v) delete state.actuals[k];
+              });
+            }
+            fillSettingsInputs();
+            save();
+            render();
+          });
+          el.addEventListener("keydown", function (ev) {
+            if (ev.key === "Enter") { el.blur(); }
+          });
+        }
+        bindSetting(els.asset, "asset", { round: true, min: 0 });
+        bindSetting(els.rate, "rate", { min: 0, max: 100 });
+        bindSetting(els.inflation, "inflation", {});
+        bindSetting(els.cap, "cap", {});
+        bindSetting(els.floor, "floor", {});
+        bindSetting(els.expReturn, "expReturn", {});
+        bindSetting(els.startYear, "startYear", { round: true, min: 1900, max: 2200 });
+        bindSetting(els.years, "years", { round: true, min: 1, max: 100 });
+
+        document.getElementById("btn-reset-settings").addEventListener("click", function () {
+          state.settings = Object.assign({}, DEFAULTS);
+          Object.keys(state.actuals).forEach(function (k) {
+            if (Number(k) >= state.settings.years) delete state.actuals[k];
+          });
+          fillSettingsInputs();
+          save();
+          render();
+        });
+        document.getElementById("btn-clear-actuals").addEventListener("click", function () {
+          state.actuals = {};
+          save();
+          render();
+        });
+
+        /* ---------- init ---------- */
+        load();
+        fillSettingsInputs();
+        render();
+      })();
+    </script>
+  </body>
+</html>
