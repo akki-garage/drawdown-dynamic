@@ -233,7 +233,7 @@
         <div class="formula">
           <b>毎年の計算：</b>
           目標額 ＝ 年初残高 × 取り崩し率 ／ 基準額 ＝ 前年の取り崩し額 ×（1 ＋ インフレ率）／
-          取り崩し額 ＝ 目標額を上限〜下限に収めたもの ／ 年末残高（想定）＝（年初残高 − 取り崩し額）×（1 ＋ 想定リターン）
+          取り崩し額 ＝ 目標額を上限〜下限に収めたもの ／ 年金収入は開始年から設定年数が経過した年以降に毎年加算／年末残高（想定）＝（年初残高 − 取り崩し額 ＋ 年金収入）×（1 ＋ 想定リターン）
         </div>
       </section>
 
@@ -275,6 +275,14 @@
             <div class="field">
               <label for="in-years">期間</label>
               <div class="unit-wrap"><input id="in-years" type="text" inputmode="numeric" autocomplete="off" /><span class="unit">年間</span></div>
+            </div>
+            <div class="field">
+              <label for="in-pension-start">年金開始まで</label>
+              <div class="unit-wrap"><input id="in-pension-start" type="text" inputmode="numeric" autocomplete="off" /><span class="unit">年後から</span></div>
+            </div>
+            <div class="field">
+              <label for="in-pension">年間年金収入</label>
+              <div class="unit-wrap"><input id="in-pension" type="text" inputmode="numeric" autocomplete="off" /><span class="unit">万円／年</span></div>
             </div>
           </div>
           <div class="btn-row">
@@ -338,7 +346,9 @@
           floor: -2.5,
           expReturn: 4.0,
           startYear: 2026,
-          years: 50
+          years: 50,
+          pensionStartYears: 10,
+          pensionManYen: 120
         };
         var state = {
           settings: Object.assign({}, DEFAULTS),
@@ -415,12 +425,13 @@
               else if (withdrawal < lower) { withdrawal = lower; capState = "下限で下支え"; }
             }
             if (withdrawal > start && start > 0) withdrawal = start;
-            var projectedEnd = (start - withdrawal) * (1 + s.expReturn / 100);
+            var pension = (!gone && i >= s.pensionStartYears) ? s.pensionManYen * 10000 : 0;
+            var projectedEnd = (start - withdrawal + pension) * (1 + s.expReturn / 100);
             var actual = (state.actuals[i] !== undefined && state.actuals[i] !== null) ? Number(state.actuals[i]) : null;
             var end = actual !== null ? actual : projectedEnd;
             var ret = null;
             if (actual !== null) {
-              var denom = start - withdrawal;
+              var denom = start - withdrawal + pension;
               ret = denom !== 0 ? (actual / denom - 1) : null;
             } else if (!gone) {
               ret = s.expReturn / 100;
@@ -431,7 +442,7 @@
             rows.push({
               index: i, year: year, start: start, target: target,
               base: base, upper: upper, lower: lower, capState: capState,
-              withdrawal: withdrawal, projectedEnd: projectedEnd,
+              withdrawal: withdrawal, pension: pension, projectedEnd: projectedEnd,
               actual: actual, end: end, ret: ret, gone: gone
             });
             start = end;
@@ -503,6 +514,8 @@
           expReturn: document.getElementById("in-return"),
           startYear: document.getElementById("in-startyear"),
           years: document.getElementById("in-years"),
+          pensionStartYears: document.getElementById("in-pension-start"),
+          pensionManYen: document.getElementById("in-pension"),
           summary: document.getElementById("summary"),
           chart: document.getElementById("chart"),
           yearsBox: document.getElementById("years"),
@@ -519,6 +532,8 @@
           els.expReturn.value = s.expReturn;
           els.startYear.value = s.startYear;
           els.years.value = s.years;
+          els.pensionStartYears.value = s.pensionStartYears;
+          els.pensionManYen.value = s.pensionManYen;
         }
 
         function render() {
@@ -555,6 +570,7 @@
             out += '<div class="yc-item"><div class="k">年初残高</div><div class="v">' + fmtYen(r.start) + '円</div></div>';
             out += '<div class="yc-item"><div class="k">定率目標額</div><div class="v">' + fmtYen(r.target) + '円</div></div>';
             out += '<div class="yc-item"><div class="k">取り崩し額</div><div class="v big">' + fmtYen(r.withdrawal) + '円</div></div>';
+            out += '<div class="yc-item"><div class="k">年金収入</div><div class="v">' + fmtYen(r.pension || 0) + '円</div></div>';
             var retTxt = r.actual !== null ? fmtPct(r.ret, true) : (r.ret !== null ? fmtPct(r.ret, true) + "" : "—");
             out += '<div class="yc-item"><div class="k">当年リターン' + (r.actual !== null ? '（自動計算）' : '（想定）') + '</div><div class="v' + (r.ret !== null && r.ret < 0 ? " neg" : "") + '">' + retTxt + '</div></div>';
             out += '</div>';
@@ -630,6 +646,8 @@
         bindSetting(els.expReturn, "expReturn", {});
         bindSetting(els.startYear, "startYear", { round: true, min: 1900, max: 2200 });
         bindSetting(els.years, "years", { round: true, min: 1, max: 100 });
+        bindSetting(els.pensionStartYears, "pensionStartYears", { round: true, min: 0, max: 100 });
+        bindSetting(els.pensionManYen, "pensionManYen", { round: true, min: 0 });
 
         document.getElementById("btn-reset-settings").addEventListener("click", function () {
           state.settings = Object.assign({}, DEFAULTS);
