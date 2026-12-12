@@ -599,6 +599,22 @@
               save();
               render();
             });
+            inp.addEventListener("input", function () {
+              var idx = Number(inp.getAttribute("data-index"));
+              var raw = inp.value;
+              var sel = inp.selectionStart;
+              var v = parseNum(raw);
+              if (v === null) { delete state.actuals[idx]; }
+              else { state.actuals[idx] = Math.round(v); }
+              save();
+              render();
+              var next = document.getElementById("actual-" + idx);
+              if (next) {
+                next.value = raw;
+                next.focus();
+                try { next.setSelectionRange(sel, sel); } catch (e) {}
+              }
+            });
             inp.addEventListener("keydown", function (ev) {
               if (ev.key === "Enter") { inp.blur(); }
             });
@@ -631,6 +647,21 @@
               });
             }
             fillSettingsInputs();
+            save();
+            render();
+          });
+          el.addEventListener("input", function () {
+            var v = parseNum(el.value);
+            if (v === null) return;
+            if (opts.round) v = Math.round(v);
+            if (opts.min !== undefined && v < opts.min) return;
+            if (opts.max !== undefined && v > opts.max) return;
+            state.settings[key] = v;
+            if (key === "years") {
+              Object.keys(state.actuals).forEach(function (k) {
+                if (Number(k) >= v) delete state.actuals[k];
+              });
+            }
             save();
             render();
           });
