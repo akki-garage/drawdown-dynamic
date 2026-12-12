@@ -198,6 +198,17 @@
       .usage p{color:var(--ink2);font-size:14.5px}
       footer{margin-top:36px;font-size:12.5px;color:var(--muted);text-align:center}
       .sr-only{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
+
+      /* 設定とグラフを1画面で見ながら調整できるよう圧縮 */
+      section{margin-top:18px} h2{font-size:18px;margin-bottom:3px}
+      .sec-note{font-size:12.5px;line-height:1.45;margin-bottom:8px}
+      .card{padding:10px 12px}.settings-grid{gap:7px 10px}
+      .field label{font-size:11.5px;line-height:1.25;margin-bottom:1px}
+      .field .unit-wrap{gap:4px}.field input{min-height:36px;padding:4px 8px;font-size:16px;border-radius:8px}
+      .field .unit{font-size:12px}.field .hint{font-size:10px;line-height:1.25;margin-top:1px}
+      .btn-row{margin-top:8px;gap:8px}.btn-row button{min-height:36px;padding:4px 12px;font-size:13px}
+      .saved-note{font-size:11px;margin:4px 0 0}.legend{gap:3px 10px;font-size:11.5px;line-height:1.35;margin-bottom:3px}
+      .summary{gap:8px}.stat{padding:9px 11px}
     </style>
   </head>
   <body>
@@ -293,11 +304,6 @@
         </div>
       </section>
 
-      <section aria-labelledby="summary-h">
-        <h2 id="summary-h">結果のまとめ</h2>
-        <div class="summary" id="summary"></div>
-      </section>
-
       <section aria-labelledby="chart-h">
         <h2 id="chart-h">残高と取り崩し額の推移</h2>
         <div class="card">
@@ -308,6 +314,11 @@
           </div>
           <div class="chart-scroll" id="chart"></div>
         </div>
+      </section>
+
+      <section aria-labelledby="summary-h">
+        <h2 id="summary-h">結果のまとめ</h2>
+        <div class="summary" id="summary"></div>
       </section>
 
       <section aria-labelledby="table-h">
@@ -453,7 +464,7 @@
 
         /* ---------- chart (hand-authored SVG) ---------- */
         function buildChart(rows) {
-          var W = 920, H = 380, PL = 74, PR = 14, PT = 16, PB = 40;
+          var W = 920, H = 270, PL = 74, PR = 14, PT = 16, PB = 40;
           var plotW = W - PL - PR, plotH = H - PT - PB;
           var maxEnd = 0, maxW = 0;
           rows.forEach(function (r) {
